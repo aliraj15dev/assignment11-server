@@ -15,7 +15,6 @@ const port = process.env.PORT || 3000;
 //   credential: admin.credential.cert(serviceAccount)
 // });
 
-
 //? Middleware
 app.use(cors());
 app.use(express.json());
@@ -112,6 +111,12 @@ async function run() {
       res.send(result);
     });
 
+    app.get("/favourite-meals", async (req, res) => {
+      const cursor = favorites.find();
+      const result = await cursor.toArray();
+      res.send(result);
+    });
+
     app.post("/favorites", async (req, res) => {
       const favoriteData = req.body;
 
@@ -142,29 +147,41 @@ async function run() {
       res.send(result);
     });
 
+    // app.post("/users", async (req, res) => {
+    //   const user = req.body;
+    //   user.role = "user";
+    //   user.address = 'Dhaka'
+    //   user.createdAt = new Date();
+
+    //   const email = user.email;
+    //   const userExist = await users.findOne({ email });
+
+    //   if (userExist) {
+    //     return res.send({ message: "User Exist" });
+    //   }
+
+    //   const result = await users.insertOne(user);
+    //   res.send(result);
+    // });
+
     app.post("/users", async (req, res) => {
       const user = req.body;
-      user.role = "user";
-      user.address = 'Dhaka'
-      user.createdAt = new Date();
 
-      const email = user.email;
-      const userExist = await users.findOne({ email });
-
-      if (userExist) {
-        return res.send({ message: "User Exist" });
+      const exists = await usersCollection.findOne({ email: user.email });
+      if (exists) {
+        return res.send({ message: "User already exists" });
       }
 
-      const result = await users.insertOne(user);
+      const result = await usersCollection.insertOne(user);
       res.send(result);
     });
 
-    app.get('/users/:email/role', async (req, res) => {
-            const email = req.params.email;
-            const query = { email }
-            const user = await users.findOne(query);
-            res.send({ role: user?.role || 'user' })
-        })
+    app.get("/users/:email/role", async (req, res) => {
+      const email = req.params.email;
+      const query = { email };
+      const user = await users.findOne(query);
+      res.send({ role: user?.role || "user" });
+    });
 
     app.patch("/users/:id", async (req, res) => {
       const id = req.params.id;
@@ -172,7 +189,7 @@ async function run() {
       const query = { _id: new ObjectId(id) };
       const update = {
         $set: {
-          role: roleInfo.role
+          role: roleInfo.role,
         },
       };
       const result = await users.updateOne(query, update);
