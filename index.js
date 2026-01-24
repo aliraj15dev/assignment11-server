@@ -65,7 +65,7 @@ async function run() {
     const reviews = myDB.collection("reviews");
     const favorites = myDB.collection("favorites");
     const orders = myDB.collection("order_collection");
-    const users = myDB.collection("users");
+    const usersCollection = myDB.collection("users");
 
     app.get("/dailymeals", async (req, res) => {
       const cursor = dailyMeals.find();
@@ -81,7 +81,7 @@ async function run() {
 
     app.get("/reviews", async (req, res) => {
       const cursor = reviews.find();
-      const result = await cursor.limit(6).toArray();
+      const result = await cursor.toArray();
       res.send(result);
     });
 
@@ -142,34 +142,26 @@ async function run() {
     });
 
     app.get("/users", async (req, res) => {
-      const cursor = users.find();
+      const cursor = usersCollection.find();
       const result = await cursor.toArray();
       res.send(result);
     });
 
-    // app.post("/users", async (req, res) => {
-    //   const user = req.body;
-    //   user.role = "user";
-    //   user.address = 'Dhaka'
-    //   user.createdAt = new Date();
-
-    //   const email = user.email;
-    //   const userExist = await users.findOne({ email });
-
-    //   if (userExist) {
-    //     return res.send({ message: "User Exist" });
-    //   }
-
-    //   const result = await users.insertOne(user);
-    //   res.send(result);
-    // });
-
     app.post("/users", async (req, res) => {
       const user = req.body;
+      if (!user.email) {
+  return res.status(400).send({ message: "Email required" });
+}
 
-      const exists = await usersCollection.findOne({ email: user.email });
-      if (exists) {
-        return res.send({ message: "User already exists" });
+      user.role = "user";
+      user.address = 'Dhaka'
+      user.createdAt = new Date();
+
+      const email = user.email;
+      const userExist = await usersCollection.findOne({ email });
+
+      if (userExist) {
+        return res.send({ message: "User Exist" });
       }
 
       const result = await usersCollection.insertOne(user);
@@ -179,7 +171,7 @@ async function run() {
     app.get("/users/:email/role", async (req, res) => {
       const email = req.params.email;
       const query = { email };
-      const user = await users.findOne(query);
+      const user = await usersCollection.findOne(query);
       res.send({ role: user?.role || "user" });
     });
 
@@ -192,7 +184,7 @@ async function run() {
           role: roleInfo.role,
         },
       };
-      const result = await users.updateOne(query, update);
+      const result = await usersCollection.updateOne(query, update);
       res.send(result);
     });
   } finally {
